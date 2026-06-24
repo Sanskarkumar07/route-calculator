@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fleet Route Distance Calculator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #0f1117;
+    --ink-muted: #5a5f72;
+    --surface: #f7f8fc;
+    --card: #ffffff;
+    --accent: #2563eb;
+    --accent-light: #dbeafe;
+    --accent-dark: #1d4ed8;
+    --green: #16a34a;
+    --green-light: #dcfce7;
+    --amber: #d97706;
+    --amber-light: #fef3c7;
+    --red: #dc2626;
+    --red-light: #fee2e2;
+    --border: #e2e5f0;
+    --shadow: 0 1px 3px rgba(15,17,23,0.08), 0 4px 16px rgba(15,17,23,0.05);
+    --shadow-lg: 0 8px 32px rgba(15,17,23,0.12);
+    --radius: 12px;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--surface);
+    color: var(--ink);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* HEADER */
+  header {
+    background: var(--ink);
+    color: #fff;
+    padding: 0 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: 18px;
+    letter-spacing: -0.3px;
+  }
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .badge {
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.18);
+    color: rgba(255,255,255,0.8);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 20px;
+    letter-spacing: 0.3px;
+  }
+
+  /* MAIN */
+  main {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  /* HERO */
+  .hero {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+  .hero-eyebrow {
+    display: inline-block;
+    background: var(--accent-light);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-bottom: 16px;
+  }
+  .hero h1 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: clamp(28px, 5vw, 42px);
+    font-weight: 700;
+    letter-spacing: -1px;
+    line-height: 1.15;
+    color: var(--ink);
+    margin-bottom: 16px;
+  }
+  .hero h1 span { color: var(--accent); }
+  .hero p {
+    font-size: 16px;
+    color: var(--ink-muted);
+    max-width: 520px;
+    margin: 0 auto;
+  }
+
+  /* HOW IT WORKS */
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 40px;
+  }
+  .step {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    text-align: center;
+  }
+  .step-num {
+    width: 36px; height: 36px;
+    background: var(--accent);
+    color: white;
+    border-radius: 50%;
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 12px;
+  }
+  .step h3 { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .step p { font-size: 13px; color: var(--ink-muted); line-height: 1.5; }
+
+  /* TEMPLATE DOWNLOAD */
+  .template-bar {
+    background: var(--amber-light);
+    border: 1px solid #fde68a;
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .template-bar-text { font-size: 14px; }
+  .template-bar-text strong { display: block; font-weight: 600; color: var(--ink); }
+  .template-bar-text span { color: var(--ink-muted); font-size: 13px; }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+  }
+  .btn-primary:hover { background: var(--accent-dark); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(37,99,235,0.3); }
+  .btn-outline {
+    background: white;
+    color: var(--ink);
+    border: 1px solid var(--border);
+  }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-green { background: var(--green); color: white; }
+  .btn-green:hover { background: #15803d; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+
+  /* UPLOAD CARD */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    margin-bottom: 24px;
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .card-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600;
+    font-size: 16px;
+  }
+  .card-body { padding: 24px; }
+
+  /* DROP ZONE */
+  .dropzone {
+    border: 2px dashed var(--border);
+    border-radius: 10px;
+    padding: 48px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--surface);
+    position: relative;
+  }
+  .dropzone:hover, .dropzone.drag-over {
+    border-color: var(--accent);
+    background: var(--accent-light);
+  }
+  .dropzone input[type="file"] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .drop-icon { font-size: 40px; margin-bottom: 12px; }
+  .drop-title { font-weight: 600; font-size: 16px; margin-bottom: 6px; }
+  .drop-sub { font-size: 13px; color: var(--ink-muted); }
+
+  /* PREVIEW TABLE */
+  .preview-wrap {
+    overflow-x: auto;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  thead th {
+    background: var(--surface);
+    font-weight: 600;
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+    color: var(--ink-muted);
+    font-size: 11px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  tbody td {
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: var(--surface); }
+  .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .tag-source { background: #fef3c7; color: #92400e; }
+  .tag-dest { background: #fee2e2; color: #991b1b; }
+  .tag-stop { background: #e0e7ff; color: #3730a3; }
+
+  /* PROGRESS */
+  .progress-card { display: none; }
+  .progress-bar-wrap {
+    height: 8px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 16px 0 8px;
+  }
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), #60a5fa);
+    border-radius: 4px;
+    transition: width 0.3s ease;
+    width: 0%;
+  }
+  .progress-label { font-size: 13px; color: var(--ink-muted); }
+  .log-box {
+    background: #0f1117;
+    color: #86efac;
+    border-radius: 8px;
+    padding: 16px;
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    line-height: 1.8;
+    max-height: 200px;
+    overflow-y: auto;
+    margin-top: 16px;
+  }
+
+  /* RESULTS */
+  .results-card { display: none; }
+  .result-stat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    text-align: center;
+  }
+  .result-stat .val {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .result-stat .lbl { font-size: 12px; color: var(--ink-muted); font-weight: 500; }
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  /* ALERT */
+  .alert {
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .alert-error { background: var(--red-light); color: var(--red); border: 1px solid #fca5a5; }
+  .alert-info { background: var(--accent-light); color: var(--accent); border: 1px solid #bfdbfe; }
+  .alert-success { background: var(--green-light); color: var(--green); border: 1px solid #86efac; }
+
+  /* COLUMN MAPPER */
+  .mapper-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .mapper-item label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .mapper-item select {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    background: white;
+    color: var(--ink);
+    cursor: pointer;
+    outline: none;
+  }
+  .mapper-item select:focus { border-color: var(--accent); }
+
+  @media (max-width: 640px) {
+    .steps { grid-template-columns: 1fr; }
+    .mapper-grid { grid-template-columns: 1fr 1fr; }
+    .stats-row { grid-template-columns: 1fr; }
+    header { padding: 0 16px; }
+    main { padding: 24px 16px 60px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🚚</div>
+    RouteCalc
+  </div>
+  <span class="badge">Fleet Distance Automation</span>
+</header>
+
+<main>
+  <div class="hero">
+    <span class="hero-eyebrow">No Coding Required</span>
+    <h1>Calculate <span>actual road distances</span><br>for all your delivery routes</h1>
+    <p>Upload your Excel sheet with delivery coordinates. Get back a complete distance report — instantly, accurately, and for free.</p>
+  </div>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <h3>Download Template</h3>
+      <p>Get our ready-made Excel template and fill in your delivery locations with lat-long values</p>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <h3>Upload Your File</h3>
+      <p>Drop your filled Excel here — supports .xlsx and .csv files with any column layout</p>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <h3>Download Results</h3>
+      <p>Get your Excel back with actual road distances, durations, and trip totals calculated</p>
+    </div>
+  </div>
+
+  <!-- TEMPLATE DOWNLOAD -->
+  <div class="template-bar">
+    <div class="template-bar-text">
+      <strong>📋 Start with our Excel template</strong>
+      <span>Pre-formatted with the right columns — just fill in your trip data</span>
+    </div>
+    <button class="btn btn-outline" onclick="downloadTemplate()">⬇ Download Template</button>
+  </div>
+
+  <!-- UPLOAD CARD -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">📂 Upload Your Route File</span>
+      <span style="font-size:12px;color:var(--ink-muted)">.xlsx or .csv</span>
+    </div>
+    <div class="card-body">
+      <div class="dropzone" id="dropzone">
+        <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" onchange="handleFile(this.files[0])">
+        <div class="drop-icon">📄</div>
+        <div class="drop-title">Drop your Excel file here</div>
+        <div class="drop-sub">or click to browse — .xlsx or .csv supported</div>
+      </div>
+      <div id="fileInfo" style="display:none;margin-top:16px;">
+        <div class="alert alert-success">
+          <span>✅</span>
+          <span id="fileInfoText"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COLUMN MAPPER -->
+  <div class="card" id="mapperCard" style="display:none">
+    <div class="card-header">
+      <span class="card-title">🔧 Map Your Columns</span>
+      <span style="font-size:12px;color:var(--ink-muted)">Tell us which column is which</span>
+    </div>
+    <div class="card-body">
+      <div id="mapperAlert" class="alert alert-info" style="margin-bottom:16px">
+        <span>ℹ️</span><span>We detected your columns below. Please confirm the mapping or adjust if needed.</span>
+      </div>
+      <div class="mapper-grid">
+        <div class="mapper-item">
+          <label>Trip / Vehicle ID</label>
+          <select id="col_trip"></select>
+        </div>
+        <div class="mapper-item">
+          <label>Stop Name / Label</label>
+          <select id="col_name"></select>
+        </div>
+        <div class="mapper-item">
+          <label>Latitude</label>
+          <select id="col_lat"></select>
+        </div>
+        <div class="mapper-item">
+          <label>Longitude</label>
+          <select id="col_lng"></select>
+        </div>
+      </div>
+      <div id="previewWrap"></div>
+      <div style="margin-top:20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="startCalculation()" id="calcBtn">🚀 Calculate Distances</button>
+        <span style="font-size:13px;color:var(--ink-muted)">Uses real road routing — no API key needed</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="card progress-card" id="progressCard">
+    <div class="card-header"><span class="card-title">⚙️ Calculating Routes...</span></div>
+    <div class="card-body">
+      <div class="progress-bar-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div class="progress-label" id="progressLabel">Starting...</div>
+      <div class="log-box" id="logBox"></div>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="card results-card" id="resultsCard">
+    <div class="card-header">
+      <span class="card-title">✅ Results Ready</span>
+      <button class="btn btn-green" onclick="downloadResults()">⬇ Download Excel Report</button>
+    </div>
+    <div class="card-body">
+      <div class="stats-row">
+        <div class="result-stat"><div class="val" id="statTrips">—</div><div class="lbl">Trips Processed</div></div>
+        <div class="result-stat"><div class="val" id="statLegs">—</div><div class="lbl">Route Legs Calculated</div></div>
+        <div class="result-stat"><div class="val" id="statKm">—</div><div class="lbl">Total km Across All Trips</div></div>
+      </div>
+      <div id="resultPreview"></div>
+    </div>
+  </div>
+
+  <!-- ERROR -->
+  <div id="errorBox" style="display:none" class="alert alert-error">
+    <span>⚠️</span><span id="errorText"></span>
+  </div>
+
+</main>
+
+<script>
+// ─── STATE ───────────────────────────────────────────
+let rawData = [];
+let headers = [];
+let resultRows = [];
+
+// ─── DRAG & DROP ─────────────────────────────────────
+const dz = document.getElementById('dropzone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+dz.addEventListener('drop', e => {
+  e.preventDefault();
+  dz.classList.remove('drag-over');
+  if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+});
+
+// ─── FILE HANDLING ────────────────────────────────────
+function handleFile(file) {
+  if (!file) return;
+  hideError();
+  document.getElementById('fileInfo').style.display = 'block';
+  document.getElementById('fileInfoText').textContent = `Loaded: ${file.name} (${(file.size/1024).toFixed(1)} KB)`;
+
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const wb = XLSX.read(e.target.result, { type: 'binary' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const json = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+      if (json.length < 2) { showError('File appears empty or has only headers.'); return; }
+      headers = json[0].map(h => String(h).trim());
+      rawData = json.slice(1).filter(r => r.some(c => c !== ''));
+      showMapper();
+    } catch(err) { showError('Could not read file: ' + err.message); }
+  };
+  reader.readAsBinaryString(file);
+}
+
+// ─── COLUMN MAPPER ────────────────────────────────────
+function showMapper() {
+  document.getElementById('mapperCard').style.display = 'block';
+  const selects = ['col_trip','col_name','col_lat','col_lng'];
+  const autoMap = { col_trip: ['trip','vehicle','route','truck','id'], col_name: ['name','location','address','stop','place','label','point'], col_lat: ['lat','latitude'], col_lng: ['lng','lon','long','longitude'] };
+  selects.forEach(id => {
+    const sel = document.getElementById(id);
+    sel.innerHTML = '<option value="">— select —</option>' + headers.map((h,i) => `<option value="${i}">${h}</option>`).join('');
+    const keys = autoMap[id];
+    const found = headers.findIndex(h => keys.some(k => h.toLowerCase().includes(k)));
+    if (found >= 0) sel.value = found;
+    sel.onchange = renderPreview;
+  });
+  renderPreview();
+}
+
+function getColVal(row, selId) {
+  const v = document.getElementById(selId).value;
+  return v !== '' ? row[parseInt(v)] : '';
+}
+
+function renderPreview() {
+  const wrap = document.getElementById('previewWrap');
+  const sample = rawData.slice(0, 6);
+  wrap.innerHTML = `
+    <div style="margin:16px 0 8px;font-size:13px;font-weight:600;color:var(--ink-muted)">PREVIEW (first ${sample.length} rows)</div>
+    <div class="preview-wrap">
+    <table>
+      <thead><tr><th>#</th><th>Trip ID</th><th>Stop Name</th><th>Latitude</th><th>Longitude</th></tr></thead>
+      <tbody>
+        ${sample.map((r,i) => `<tr>
+          <td>${i+1}</td>
+          <td>${getColVal(r,'col_trip') || '<span style="color:#ccc">—</span>'}</td>
+          <td>${getColVal(r,'col_name') || '<span style="color:#ccc">—</span>'}</td>
+          <td>${getColVal(r,'col_lat') || '<span style="color:#ccc">—</span>'}</td>
+          <td>${getColVal(r,'col_lng') || '<span style="color:#ccc">—</span>'}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table></div>`;
+}
+
+// ─── CALCULATION ─────────────────────────────────────
+async function startCalculation() {
+  const latCol = document.getElementById('col_lat').value;
+  const lngCol = document.getElementById('col_lng').value;
+  const tripCol = document.getElementById('col_trip').value;
+  const nameCol = document.getElementById('col_name').value;
+
+  if (latCol === '' || lngCol === '') { showError('Please map the Latitude and Longitude columns.'); return; }
+
+  hideError();
+  document.getElementById('calcBtn').disabled = true;
+  document.getElementById('progressCard').style.display = 'block';
+  document.getElementById('resultsCard').style.display = 'none';
+  document.getElementById('progressCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  // Group rows by trip
+  const trips = {};
+  rawData.forEach((row, idx) => {
+    const trip = tripCol !== '' ? String(getColVal(row, 'col_trip') || 'Trip_1').trim() : 'Trip_1';
+    if (!trips[trip]) trips[trip] = [];
+    trips[trip].push({
+      idx,
+      name: nameCol !== '' ? String(getColVal(row, 'col_name') || `Stop ${trips[trip].length+1}`) : `Stop ${(trips[trip]?.length||0)+1}`,
+      lat: parseFloat(row[parseInt(latCol)]),
+      lng: parseFloat(row[parseInt(lngCol)])
+    });
+  });
+
+  const tripNames = Object.keys(trips);
+  resultRows = [];
+  let totalLegs = 0, totalKm = 0;
+  let done = 0;
+
+  for (let t = 0; t < tripNames.length; t++) {
+    const tripName = tripNames[t];
+    const stops = trips[tripName];
+    log(`📍 Processing trip: <b>${tripName}</b> (${stops.length} stops)`);
+
+    let tripTotal = 0;
+    for (let i = 0; i < stops.length - 1; i++) {
+      const from = stops[i], to = stops[i+1];
+
+      if (isNaN(from.lat)||isNaN(from.lng)||isNaN(to.lat)||isNaN(to.lng)) {
+        resultRows.push({ trip: tripName, from: from.name, to: to.name, distKm: 'INVALID COORDS', distMi: '', durationMin: '', note: 'Check lat/lng values' });
+        log(`  ⚠️ ${from.name} → ${to.name}: invalid coordinates`);
+        continue;
+      }
+
+      try {
+        const { distKm, durationMin } = await fetchOSRM(from.lat, from.lng, to.lat, to.lng);
+        tripTotal += distKm;
+        totalKm += distKm;
+        totalLegs++;
+        resultRows.push({ trip: tripName, from: from.name, to: to.name, distKm: distKm.toFixed(2), distMi: (distKm * 0.621371).toFixed(2), durationMin: durationMin.toFixed(0), note: 'Road distance' });
+        log(`  ✓ ${from.name} → ${to.name}: <b>${distKm.toFixed(1)} km</b> (${durationMin.toFixed(0)} min)`);
+      } catch(err) {
+        // Fallback: straight-line haversine
+        const d = haversine(from.lat, from.lng, to.lat, to.lng);
+        totalKm += d; totalLegs++;
+        resultRows.push({ trip: tripName, from: from.name, to: to.name, distKm: d.toFixed(2), distMi: (d * 0.621371).toFixed(2), durationMin: '—', note: 'Straight-line (road calc failed)' });
+        log(`  ⚠️ ${from.name} → ${to.name}: ${d.toFixed(1)} km (straight-line fallback)`);
+      }
+      await sleep(120); // rate limit
+    }
+
+    // Trip summary row
+    resultRows.push({ trip: tripName, from: '— TRIP TOTAL —', to: '', distKm: tripTotal.toFixed(2), distMi: (tripTotal*0.621371).toFixed(2), durationMin: '', note: `${stops.length} stops` });
+    done++;
+    const pct = Math.round((done / tripNames.length) * 100);
+    setProgress(pct, `Processed ${done}/${tripNames.length} trips`);
+  }
+
+  setProgress(100, 'All trips done!');
+  log(`\n🎉 Complete! ${totalLegs} legs, ${totalKm.toFixed(1)} km total`);
+
+  document.getElementById('statTrips').textContent = tripNames.length;
+  document.getElementById('statLegs').textContent = totalLegs;
+  document.getElementById('statKm').textContent = totalKm.toFixed(1);
+  renderResultTable();
+  document.getElementById('resultsCard').style.display = 'block';
+  document.getElementById('resultsCard').scrollIntoView({ behavior: 'smooth' });
+  document.getElementById('calcBtn').disabled = false;
+}
+
+async function fetchOSRM(lat1, lng1, lat2, lng2) {
+  const url = `https://router.project-osrm.org/route/v1/driving/${lng1},${lat1};${lng2},${lat2}?overview=false`;
+  const res = await fetch(url);
+  const data = await res.json();
+  if (data.code !== 'Ok' || !data.routes?.length) throw new Error('OSRM no route');
+  return {
+    distKm: data.routes[0].distance / 1000,
+    durationMin: data.routes[0].duration / 60
+  };
+}
+
+function haversine(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const dLat = (lat2-lat1) * Math.PI/180;
+  const dLon = (lon2-lon1) * Math.PI/180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+// ─── UI HELPERS ───────────────────────────────────────
+function setProgress(pct, label) {
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = label;
+}
+
+function log(msg) {
+  const box = document.getElementById('logBox');
+  box.innerHTML += msg + '\n';
+  box.scrollTop = box.scrollHeight;
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+function showError(msg) { const b = document.getElementById('errorBox'); b.style.display = 'flex'; document.getElementById('errorText').textContent = msg; }
+function hideError() { document.getElementById('errorBox').style.display = 'none'; }
+
+function renderResultTable() {
+  const sample = resultRows.slice(0, 20);
+  document.getElementById('resultPreview').innerHTML = `
+    <div style="margin-bottom:8px;font-size:13px;font-weight:600;color:var(--ink-muted)">PREVIEW (first ${sample.length} rows — download for full report)</div>
+    <div class="preview-wrap">
+    <table>
+      <thead><tr><th>Trip</th><th>From</th><th>To</th><th>Distance (km)</th><th>Distance (mi)</th><th>Duration (min)</th><th>Note</th></tr></thead>
+      <tbody>
+        ${sample.map(r => {
+          const isTotal = r.from.includes('TOTAL');
+          return `<tr style="${isTotal ? 'background:#f0fdf4;font-weight:600' : ''}">
+            <td>${r.trip}</td><td>${r.from}</td><td>${r.to}</td>
+            <td>${r.distKm}</td><td>${r.distMi}</td><td>${r.durationMin}</td><td style="color:var(--ink-muted)">${r.note}</td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table></div>`;
+}
+
+// ─── DOWNLOAD RESULTS ────────────────────────────────
+function downloadResults() {
+  const wsData = [
+    ['Trip / Vehicle', 'From Stop', 'To Stop', 'Distance (km)', 'Distance (miles)', 'Est. Duration (min)', 'Note'],
+    ...resultRows.map(r => [r.trip, r.from, r.to, r.distKm, r.distMi, r.durationMin, r.note])
+  ];
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(wsData);
+
+  // Column widths
+  ws['!cols'] = [20,24,24,18,18,20,30].map(w => ({ wch: w }));
+
+  // Style header row (basic)
+  const range = XLSX.utils.decode_range(ws['!ref']);
+  for (let c = range.s.c; c <= range.e.c; c++) {
+    const cell = ws[XLSX.utils.encode_cell({ r: 0, c })];
+    if (cell) cell.s = { font: { bold: true }, fill: { fgColor: { rgb: '2563EB' } }, font: { color: { rgb: 'FFFFFF' }, bold: true } };
+  }
+
+  XLSX.utils.book_append_sheet(wb, ws, 'Route Distances');
+
+  // Summary sheet
+  const trips = [...new Set(resultRows.map(r => r.trip))];
+  const summaryData = [
+    ['Trip Summary Report', '', ''],
+    ['Generated', new Date().toLocaleString(), ''],
+    ['', '', ''],
+    ['Trip ID', 'Total Distance (km)', 'Total Distance (miles)']
+  ];
+  trips.forEach(t => {
+    const totalRow = resultRows.find(r => r.trip === t && r.from.includes('TOTAL'));
+    if (totalRow) summaryData.push([t, totalRow.distKm, totalRow.distMi]);
+  });
+  const ws2 = XLSX.utils.aoa_to_sheet(summaryData);
+  ws2['!cols'] = [24, 22, 22].map(w => ({ wch: w }));
+  XLSX.utils.book_append_sheet(wb, ws2, 'Summary');
+
+  XLSX.writeFile(wb, `RouteDistances_${new Date().toISOString().slice(0,10)}.xlsx`);
+}
+
+// ─── TEMPLATE DOWNLOAD ────────────────────────────────
+function downloadTemplate() {
+  const data = [
+    ['Trip_ID', 'Stop_Name', 'Latitude', 'Longitude'],
+    ['TRIP_001', 'Warehouse (Source)', '28.6139', '77.2090'],
+    ['TRIP_001', 'Delivery Point 1 - Connaught Place', '28.6315', '77.2167'],
+    ['TRIP_001', 'Delivery Point 2 - Karol Bagh', '28.6519', '77.1910'],
+    ['TRIP_001', 'Delivery Point 3 - Rohini', '28.7041', '77.1025'],
+    ['TRIP_001', 'Final Destination', '28.7495', '77.1176'],
+    ['TRIP_002', 'Depot (Source)', '28.5355', '77.3910'],
+    ['TRIP_002', 'Stop A - Noida Sector 18', '28.5706', '77.3219'],
+    ['TRIP_002', 'Stop B - Greater Noida', '28.4745', '77.5040'],
+    ['TRIP_002', 'Return Depot', '28.5355', '77.3910'],
+  ];
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(data);
+  ws['!cols'] = [14, 36, 12, 12].map(w => ({ wch: w }));
+  XLSX.utils.book_append_sheet(wb, ws, 'Routes');
+
+  // Instructions sheet
+  const instructions = [
+    ['HOW TO USE THIS TEMPLATE'],
+    [''],
+    ['COLUMN DESCRIPTIONS:'],
+    ['Trip_ID', 'A unique name/number for each vehicle or route (e.g. VEHICLE_01, ROUTE_A). All stops for the same trip must have the same Trip_ID.'],
+    ['Stop_Name', 'A label for the delivery point (e.g. "Warehouse", "Customer A - Lajpat Nagar")'],
+    ['Latitude', 'The GPS latitude of the location (decimal degrees, e.g. 28.6139). Get from Google Maps.'],
+    ['Longitude', 'The GPS longitude of the location (decimal degrees, e.g. 77.2090). Get from Google Maps.'],
+    [''],
+    ['TIPS:'],
+    ['', '• Add all trips in the same sheet — just change the Trip_ID for each new route'],
+    ['', '• Order rows from Source → Stop 1 → Stop 2 → ... → Destination for each trip'],
+    ['', '• To get lat/long: right-click any location on Google Maps → click the coordinates to copy'],
+    ['', '• Minimum 2 stops per trip are needed to calculate a distance'],
+    ['', '• You can have 15-20 trips (or more) in one file — all processed together'],
+  ];
+  const ws2 = XLSX.utils.aoa_to_sheet(instructions);
+  ws2['!cols'] = [18, 70].map(w => ({ wch: w }));
+  XLSX.utils.book_append_sheet(wb, ws2, 'Instructions');
+
+  XLSX.writeFile(wb, 'RouteCalc_Template.xlsx');
+}
+</script>
+</body>
+</html>
